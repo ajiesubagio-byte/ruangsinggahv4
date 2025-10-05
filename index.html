@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Booking Kamar Kos Jam-Jaman</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #eef3f9;
+    margin: 0;
+    padding: 0;
+  }
+  header {
+    background: #4A90E2;
+    color: white;
+    padding: 15px;
+    text-align: center;
+  }
+  main {
+    max-width: 900px;
+    margin: 20px auto;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    padding: 20px;
+  }
+  h1, h2 { text-align: center; }
+  h1 { font-size: 22px; }
+  h2 { color: #333; margin-bottom: 10px; }
+  form {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  input, select, button {
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+    width: 100%;
+  }
+  button {
+    background: #4A90E2;
+    color: white;
+    cursor: pointer;
+    transition: 0.2s;
+    border: none;
+  }
+  button:hover { background: #357ABD; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+  }
+  th, td {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+  }
+  th {
+    background: #f5f7fb;
+    cursor: pointer;
+  }
+  tr:hover { background: #f0f6ff; }
+  .filter-box {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .section { margin-top: 40px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Booking Kamar Kos Jam-Jaman</h1>
+</header>
+<main>
+  <h2>Form Booking</h2>
+  <form id="bookingForm">
+    <input type="text" id="nama" placeholder="Nama Customer" required>
+    <input type="text" id="nomorKamar" placeholder="Nomor Kamar" required>
+    <label>Tanggal Masuk:</label>
+    <input type="date" id="tanggalMasuk" required>
+    <label>Jam Masuk:</label>
+    <input type="time" id="jamMasuk" required>
+    <label>Jam Keluar:</label>
+    <input type="time" id="jamKeluar" required>
+    <input type="number" id="hargaSewa" placeholder="Harga Sewa (Rp)" required>
+    <button type="submit">Simpan Booking</button>
+  </form>
+
+  <div class="section">
+    <h2>Daftar Booking</h2>
+    <div class="filter-box">
+      <input type="text" id="filterNama" placeholder="Filter nama...">
+      <input type="text" id="filterNomor" placeholder="Filter nomor kamar...">
+      <input type="date" id="filterTanggal">
+      <button onclick="resetFilter()">Reset</button>
+    </div>
+
+    <table id="bookingTable">
+      <thead>
+        <tr>
+          <th>Nama</th>
+          <th>No. Kamar</th>
+          <th>Tanggal</th>
+          <th>Masuk</th>
+          <th>Keluar</th>
+          <th>Harga (Rp)</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>Laporan Keuangan</h2>
+    <div class="filter-box">
+      <label>Periode:</label>
+      <input type="date" id="periodeAwal">
+      s/d
+      <input type="date" id="periodeAkhir">
+      <button onclick="filterLaporan()">Terapkan</button>
+    </div>
+    <table id="laporanTable">
+      <thead>
+        <tr>
+          <th>Tanggal</th>
+          <th>No. Kamar</th>
+          <th>Harga (Rp)</th>
+          <th>Potongan Admin (Rp)</th>
+          <th>Pendapatan Bersih (Rp)</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+// === GANTI DENGAN URL WEB APP KAMU (script.googleusercontent.com) ===
+const scriptURL = "https://script.googleusercontent.com/macros/echo?user_content_key=AehSKLiUVCrWIXAZyElNR9Qgi7a-HJ4wmXP0lZcvwoxjc9AThDBXmWZO4M6erKbOEZe_98uCzrRfi0suja4YuJM4agPKgkuw5HiMUIspARC_Q_Pq9kfJANADsDFPESjd2ZZgxWPofC9Yq0XS48uHfgjkGo969_Q3yIDcK1pLdsA7JrzQLqt8lP-r0qeMZz_r5-ORFQ2B0ocxmKbW6MkV0ndSKbWvBvGqxkEPjYr7ZmLtePvo7YuPBkxDn2mhZWJwFDBuOPmkCV3EFqMRWeAyhrRinB2eB5F6_Q&lib=MvlT7hmtqiABQ9LV2LljBSXuMSBuboRQq"; 
+
+let bookingData = [];
+
+// ============================================
+// ?? Format tanggal & waktu aman
+// ============================================
+function formatTanggalIndo(dateStr) {
+  if (!dateStr) return "-";
+  try {
+    const dt = new Date(dateStr);
+    if (!isNaN(dt)) {
+      const bulan = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+      const d = ("0"+dt.getDate()).slice(-2);
+      const m = bulan[dt.getMonth()];
+      const y = dt.getFullYear();
+      return `${d} ${m} ${y}`;
+    }
+    const [y,m,d] = dateStr.split("-");
+    return `${d} ${["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][parseInt(m)-1]} ${y}`;
+  } catch {
+    return dateStr;
+  }
+}
+
+function formatWaktu(timeStr) {
+  if (!timeStr) return "-";
+  return timeStr.slice(0,5);
+}
+
+// ============================================
+// ?? SIMPAN DATA
+// ============================================
+document.getElementById('bookingForm').addEventListener('submit', e => {
+  e.preventDefault();
+
+  const data = {
+    nama: document.getElementById('nama').value.trim(),
+    nomorKamar: document.getElementById('nomorKamar').value.trim(),
+    tanggalMasuk: document.getElementById('tanggalMasuk').value,
+    jamMasuk: document.getElementById('jamMasuk').value,
+    jamKeluar: document.getElementById('jamKeluar').value,
+    hargaSewa: document.getElementById('hargaSewa').value
+  };
+
+  if (!data.nama || !data.nomorKamar || !data.tanggalMasuk) {
+    alert("Lengkapi semua kolom!");
+    return;
+  }
+
+  const body = new URLSearchParams(data);
+
+  fetch(scriptURL, { method: 'POST', body: body })
+    .then(res => res.json())
+    .then(r => {
+      if (r.result === "success") {
+        alert("? Booking berhasil disimpan!");
+        document.getElementById('bookingForm').reset();
+        loadData();
+      } else {
+        alert("? Gagal: " + (r.message || JSON.stringify(r)));
+      }
+    })
+    .catch(err => alert("? Gagal koneksi: " + err.message));
+});
+
+// ============================================
+// ?? LOAD DATA
+// ============================================
+function loadData() {
+  fetch(scriptURL + "?action=list")
+    .then(res => res.json())
+    .then(data => {
+      bookingData = data.sort((a,b) => (b.tanggalMasuk || "").localeCompare(a.tanggalMasuk || ""));
+      renderTable(bookingData);
+      renderLaporan(bookingData);
+    })
+    .catch(err => {
+      console.error("Gagal load data:", err);
+      alert("?? Gagal memuat data. Cek URL script atau izin web app.");
+    });
+}
+
+// ============================================
+// ?? RENDER TABEL BOOKING
+// ============================================
+function renderTable(data) {
+  const tbody = document.querySelector("#bookingTable tbody");
+  tbody.innerHTML = "";
+
+  data.forEach(row => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${row.nama}</td>
+      <td>${row.nomorKamar}</td>
+      <td>${formatTanggalIndo(row.tanggalMasuk)}</td>
+      <td>${formatWaktu(row.jamMasuk)}</td>
+      <td>${formatWaktu(row.jamKeluar)}</td>
+      <td>${row.hargaSewa}</td>
+      <td><button onclick="hapusBooking('${row.nama}','${row.nomorKamar}','${row.tanggalMasuk}')">Hapus</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ============================================
+// ?? HAPUS BOOKING
+// ============================================
+function hapusBooking(nama, nomorKamar, tanggalMasuk) {
+  if (!confirm("Yakin ingin menghapus booking ini?")) return;
+  const url = `${scriptURL}?action=delete&nama=${encodeURIComponent(nama)}&nomorKamar=${encodeURIComponent(nomorKamar)}&tanggalMasuk=${encodeURIComponent(tanggalMasuk)}`;
+  fetch(url)
+    .then(res => res.json())
+    .then(r => {
+      if (r.result === "success") alert("??? Data dihapus");
+      else alert("?? Data tidak ditemukan");
+      loadData();
+    })
+    .catch(err => alert("? Gagal menghapus: " + err.message));
+}
+
+// ============================================
+// ?? FILTER
+// ============================================
+document.getElementById('filterNama').addEventListener('input', applyFilter);
+document.getElementById('filterNomor').addEventListener('input', applyFilter);
+document.getElementById('filterTanggal').addEventListener('input', applyFilter);
+
+function applyFilter() {
+  const nama = document.getElementById('filterNama').value.toLowerCase();
+  const nomor = document.getElementById('filterNomor').value.toLowerCase();
+  const tanggal = document.getElementById('filterTanggal').value;
+
+  const filtered = bookingData.filter(b =>
+    (!nama || b.nama.toLowerCase().includes(nama)) &&
+    (!nomor || b.nomorKamar.toLowerCase().includes(nomor)) &&
+    (!tanggal || b.tanggalMasuk === tanggal)
+  );
+  renderTable(filtered);
+}
+
+function resetFilter() {
+  document.getElementById('filterNama').value = '';
+  document.getElementById('filterNomor').value = '';
+  document.getElementById('filterTanggal').value = '';
+  renderTable(bookingData);
+}
+
+// ============================================
+// ?? LAPORAN KEUANGAN
+// ============================================
+function renderLaporan(data) {
+  const tbody = document.querySelector("#laporanTable tbody");
+  tbody.innerHTML = "";
+  data.forEach(row => {
+    const potongan = 25000;
+    const bersih = parseInt(row.hargaSewa) - potongan;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${formatTanggalIndo(row.tanggalMasuk)}</td>
+      <td>${row.nomorKamar}</td>
+      <td>${row.hargaSewa}</td>
+      <td>${potongan}</td>
+      <td>${bersih}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function filterLaporan() {
+  const awal = document.getElementById("periodeAwal").value;
+  const akhir = document.getElementById("periodeAkhir").value;
+  let filtered = bookingData;
+
+  if (awal && akhir) {
+    filtered = bookingData.filter(b => b.tanggalMasuk >= awal && b.tanggalMasuk <= akhir);
+  }
+  renderLaporan(filtered);
+}
+
+window.onload = loadData;
+</script>
+</body>
+</html>
